@@ -1,0 +1,48 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{url}
+\usepackage{booktabs,tabularx,array}
+\newcommand{\bloque}[1]{\section{#1}}
+\title{Test 1 Unidad 4}
+\author{Almendra Olivares\\Ingeniería Civil, Universidad de Santiago de Chile (USACH)}
+\date{Diciembre 2026}
+\begin{document}
+\maketitle
+\section{Problema y Objetivo}
+El objetivo es evaluar si el procedimiento entregado permite estimar la flecha en vigas que quedaron fuera del entrenamiento. Para comprobarlo, se reprodujo la división original, se corrigió la preparación de los datos y se calculó una referencia física para las vigas reservadas.
+\section{Datos y Supuestos}
+El archivo del test contiene 60 filas que corresponden a 12 vigas con cinco cargas por viga. Al cambiar la carga se conserva la geometría y el material. Como se quiere predecir la flecha de una estructura nueva, la unidad de partición es la viga completa. Se usó el CSV del test, de origen analítico sintético con aporte de cortante~\cite{curso}.
+\bloque{Método}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}XX@{}}
+\toprule
+\textbf{Problema} & \textbf{Causa y efecto en la evaluación} & \textbf{Corrección aplicada}\\\midrule
+División por filas & Una misma viga aporta cargas a ambos conjuntos. Reconocer su geometría podría producir un error demasiado optimista para vigas nuevas. & Agrupar por \texttt{beam\_id} antes de transformar las entradas y asignar cada grupo completo a un conjunto.\\
+Escalamiento global & La media y la dispersión incluyen las vigas reservadas. Así, la representación de entrenamiento depende de datos de prueba. & Ajustar \texttt{StandardScaler} con las filas de entrenamiento y aplicar esa misma transformación a ambos conjuntos~\cite{sklearn}.\\
+Control limitado al tamaño & La impresión de \texttt{shape} cuenta filas. Una partición contaminada puede tener las dimensiones esperadas y pasar inadvertida. & Conservar los identificadores, guardar la asignación por caso y comprobar que la intersección de vigas esté vacía.\\
+Falta de referencia física & El script termina sin evaluar la flecha. Un error posterior, por sí solo, no indicaría si se mejora la estimación analítica. & Calcular Euler--Bernoulli con las entradas originales y evaluar el error en milímetros.\\\bottomrule
+\end{tabularx}
+\newpage\bloque{Resultados y Verificación}
+Con la semilla 7, la división original por filas reparte 48 casos en entrenamiento y 12 en prueba, pero comparte \textbf{8 vigas}. Con \texttt{GroupShuffleSplit} y una fracción de prueba de 0,20 se reservan tres grupos completos: V002, V007 y V010. Quedan 45 casos de entrenamiento (9 vigas) y 15 de prueba (3 vigas). El script comprueba la separación con la instrucción siguiente:
+\begin{center}\small\verb|assert set(ids.iloc[train]).isdisjoint(ids.iloc[test])|\end{center}
+También comprueba que el escalador vio exactamente 45 filas y que sus medias coinciden con las calculadas en entrenamiento. La asignación de cada carga se puede revisar en \texttt{salidas/particion.csv}.
+\subsection*{Referencia física de Euler--Bernoulli}
+Para un voladizo rectangular, lineal elástico, con carga puntual estática en el extremo libre, la magnitud de la flecha por flexión es
+\[
+ I=bh^3/12,\qquad \widehat\delta_{\mathrm{EB}}\,[\mathrm{mm}]=1000\,PL^3/(3EI).
+\]
+Se usan $P$ en N, $L,b,h$ en m, $E$ en Pa e $I$ en m$^4$. El factor 1000 convierte la flecha de m a mm. La etiqueta \texttt{delta\_mm} interviene solo al calcular el error. \section{Interpretación y Conclusiones}
+En los 15 casos de prueba se obtuvo un \textbf{MAE de 0,02258 mm} y un \textbf{RMSE de 0,02399 mm}. El MAE fue 0,02340 mm en V002, 0,01848 mm en V007 y 0,02587 mm en V010. La referencia considera solo flexión, mientras que el CSV identifica un aporte de cortante. Estos errores describen tres vigas sintéticas y no permiten certificar el desempeño en estructuras reales.
+
+\section{Declaración de uso de IA}
+Se utilizó ChatGPT como apoyo para interpretar la consigna, preparar el código y el informe, y revisar los resultados. El archivo \texttt{auditoria.py} permite repetir los cálculos y contrastarlos con las salidas del ZIP.
+\par\smallskip
+{\small Entorno: Python 3.12.16, pandas 2.2.3, NumPy 2.3.5 y scikit-learn 1.8.0.\\
+Commit de las fuentes: \texttt{\input{revision.tex}}.}
+\renewcommand{\refname}{Referencias}
+\bibliographystyle{plain}
+\bibliography{referencias}
+\end{document}

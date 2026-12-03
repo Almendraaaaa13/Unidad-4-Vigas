@@ -1,0 +1,10 @@
+Original: 8 vigas compartidas: V002, V003, V004, V006, V007, V008, V009, V011
+Train (45 filas): V000, V001, V003, V004, V005, V006, V008, V009, V011
+Test (15 filas): V002, V007, V010
+Vigas compartidas tras corregir: 0. Filas usadas por scaler: 45.0
+MAE = 0.022583 mm; RMSE = 0.023987 mm
+beam_id
+V002    0.023401
+V007    0.018480
+V010    0.025869
+Python 3.12.16, pandas 2.2.3, numpy 2.3.5, scikit-learn 1.8.0
